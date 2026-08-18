@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我和小李｜关系结构可视化</title>
+  <meta name="description" content="基于 WeFlow 私聊全量数据的中立双边关系结构可视化。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #ffffff;
+      --ink: #000437;
+      --charcoal: #4b4b4b;
+      --gray: #777777;
+      --faded: #afafaf;
+      --green: #58cc02;
+      --soft-green: #d7ffb8;
+      --leaf: #a5ed6e;
+      --blue: #1cb0f6;
+      --blue-soft: #d9f3ff;
+      --yellow: #ffc800;
+      --orange: #ff9600;
+      --red: #ff4b4b;
+      --line: #d8d8d8;
+      --radius: 12px;
+      --font-body: "Nunito", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-display: "Nunito", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--charcoal);
+      background: var(--paper);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    a { color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    button { font: inherit; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .page { width: min(1200px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 72px;
+      border-bottom: 2px solid var(--ink);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 800; }
+    .brand-mark {
+      width: 38px; height: 38px; border: 3px solid var(--ink); border-radius: 50%;
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+    }
+    .topnav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .topnav a {
+      color: var(--ink); font-size: 13px; font-weight: 800; letter-spacing: .05em;
+      text-transform: uppercase; text-decoration: none; padding: 8px 12px; border-radius: 12px;
+    }
+    .topnav a:hover { color: var(--green); }
+
+    .hero { padding: 76px 0 54px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 64px; align-items: end; }
+    .eyebrow { color: var(--green); font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    h1, h2, h3 { margin: 0; color: var(--ink); font-family: var(--font-display); font-weight: 800; letter-spacing: -.025em; }
+    h1 { margin-top: 12px; font-size: clamp(42px, 7vw, 76px); line-height: 1.05; }
+    h1 .green { color: var(--green); }
+    h1 .blue { color: var(--blue); }
+    h2 { font-size: clamp(27px, 4vw, 42px); line-height: 1.12; }
+    h3 { font-size: 20px; line-height: 1.2; }
+    .hero-copy { max-width: 720px; font-size: 19px; line-height: 1.6; color: var(--gray); }
+    .hero-copy strong { color: var(--charcoal); }
+    .hero-note { align-self: stretch; display: flex; align-items: end; }
+    .sticker {
+      width: 100%; padding: 24px; border: 2px solid var(--ink); border-radius: var(--radius);
+      background: var(--soft-green); color: var(--ink); position: relative;
+    }
+    .sticker::after {
+      content: "↗"; position: absolute; top: 15px; right: 20px; font-size: 30px; font-weight: 800; color: var(--green);
+    }
+    .sticker-label { color: var(--green); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .sticker p { margin: 12px 0 0; font-size: 22px; line-height: 1.3; font-weight: 800; }
+    .source-line { margin-top: 18px; color: var(--gray); font-size: 13px; }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 72px; }
+    .metric {
+      min-height: 132px; padding: 18px 18px 16px; border: 2px solid var(--ink); border-radius: var(--radius);
+      background: var(--paper);
+    }
+    .metric:nth-child(2) { background: var(--blue-soft); }
+    .metric:nth-child(3) { background: var(--soft-green); }
+    .metric:nth-child(4) { background: #fff6cc; }
+    .metric-label { color: var(--gray); font-size: 13px; font-weight: 700; }
+    .metric-value { margin-top: 4px; color: var(--ink); font-size: 34px; line-height: 1.05; font-weight: 800; }
+    .metric-note { margin-top: 8px; color: var(--charcoal); font-size: 12px; line-height: 1.35; }
+
+    .section { padding: 64px 0; border-top: 2px solid var(--ink); }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
+    .section-head p { max-width: 520px; margin: 0; color: var(--gray); }
+    .section-kicker { margin-bottom: 8px; color: var(--blue); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .subtle { color: var(--gray); font-size: 13px; }
+
+    .stage-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .stage-tab {
+      border: 2px solid var(--ink); border-radius: 12px; padding: 9px 13px; color: var(--ink); background: var(--paper);
+      cursor: pointer; font-size: 13px; font-weight: 800;
+    }
+    .stage-tab[aria-pressed="true"] { background: var(--green); }
+    .stage-tab:hover { background: var(--leaf); }
+    .stage-detail { min-height: 48px; margin-bottom: 18px; color: var(--charcoal); }
+    .stage-detail strong { color: var(--ink); }
+
+    .timeline {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end;
+      padding: 22px 0 0; border-bottom: 2px solid var(--ink);
+    }
+    .phase { min-width: 0; }
+    .phase-bar-wrap { height: 220px; display: flex; align-items: end; border-bottom: 1px solid var(--line); }
+    .phase-bar { width: 100%; min-height: 12px; background: var(--green); border: 2px solid var(--ink); border-bottom: 0; border-radius: 12px 12px 0 0; position: relative; }
+    .phase-bar::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: 10px; height: 4px; border-radius: 4px; background: var(--ink); opacity: .28; }
+    .phase:nth-child(2) .phase-bar { background: var(--blue); }
+    .phase:nth-child(3) .phase-bar { background: var(--leaf); }
+    .phase:nth-child(4) .phase-bar { background: var(--yellow); }
+    .phase-value { margin-top: 10px; color: var(--ink); font-size: 20px; font-weight: 800; }
+    .phase-label { margin-top: 2px; color: var(--charcoal); font-size: 13px; font-weight: 800; }
+    .phase-meta { margin-top: 4px; color: var(--gray); font-size: 12px; }
+
+    .chart-frame { margin-top: 34px; padding: 18px 0 0; }
+    .chart-title { color: var(--ink); font-size: 15px; font-weight: 800; }
+    .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; color: var(--gray); font-size: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
+    .legend-swatch.green { background: var(--green); }
+    .legend-swatch.blue { background: var(--blue); }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart-gridline { stroke: var(--line); stroke-width: 1; }
+    .chart-axis { stroke: var(--ink); stroke-width: 2; }
+    .chart-label { fill: var(--gray); font-size: 12px; font-weight: 700; }
+    .chart-line { fill: none; stroke: var(--green); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-line.secondary { stroke: var(--blue); stroke-width: 4; stroke-dasharray: 8 8; }
+    .chart-dot { fill: var(--paper); stroke: var(--green); stroke-width: 4; }
+    .chart-dot.secondary { stroke: var(--blue); }
+    .chart-value { fill: var(--ink); font-size: 12px; font-weight: 800; }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }
+    .split + .split { margin-top: 48px; }
+    .block-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+    .block-title h3 { color: var(--ink); }
+    .balance-row { margin: 20px 0; }
+    .balance-head { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 800; }
+    .balance-head span:last-child { color: var(--gray); font-weight: 500; }
+    .dual-bars { display: grid; gap: 6px; margin-top: 8px; }
+    .bar-line { display: grid; grid-template-columns: 54px 1fr 42px; align-items: center; gap: 8px; font-size: 11px; color: var(--gray); }
+    .bar-track { height: 12px; background: #f0f0f0; border-radius: 12px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 12px; }
+    .bar-fill.user { background: var(--green); }
+    .bar-fill.peer { background: var(--blue); }
+    .bar-number { color: var(--ink); text-align: right; font-weight: 800; }
+    .callout {
+      margin-top: 24px; padding: 18px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--blue-soft);
+      color: var(--ink); font-weight: 700;
+    }
+    .callout.green { background: var(--soft-green); }
+
+    .invite-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .invite-table th, .invite-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    .invite-table th { color: var(--gray); font-size: 12px; font-weight: 800; }
+    .invite-table td:not(:first-child), .invite-table th:not(:first-child) { text-align: right; }
+    .invite-table td strong { color: var(--ink); }
+    .rate { color: var(--ink); font-weight: 800; }
+    .rate.user { color: var(--green); }
+    .rate.peer { color: var(--blue); }
+
+    .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: stretch; }
+    .flow-step { position: relative; min-height: 150px; padding: 18px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); }
+    .flow-step:nth-child(1) { background: var(--soft-green); }
+    .flow-step:nth-child(2) { background: var(--blue-soft); }
+    .flow-step:nth-child(3) { background: #fff6cc; }
+    .flow-step:nth-child(4) { background: #f2f2f2; }
+    .flow-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); z-index: 2; color: var(--ink); font-size: 24px; font-weight: 800; }
+    .flow-num { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); font-weight: 800; }
+    .flow-step h3 { margin-top: 16px; font-size: 17px; }
+    .flow-step p { margin: 8px 0 0; color: var(--charcoal); font-size: 13px; line-height: 1.45; }
+
+    .repair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: center; }
+    .repair-visual { display: grid; gap: 13px; }
+    .repair-row { display: grid; grid-template-columns: 98px 1fr 30px; gap: 12px; align-items: center; font-size: 13px; }
+    .repair-track { height: 20px; background: #f0f0f0; border-radius: 12px; overflow: hidden; }
+    .repair-fill { height: 100%; border-radius: 12px; background: var(--green); }
+    .repair-row:nth-child(2) .repair-fill { background: var(--blue); }
+    .repair-row:nth-child(3) .repair-fill { background: var(--yellow); }
+    .repair-row:nth-child(4) .repair-fill { background: var(--orange); }
+    .repair-row:nth-child(5) .repair-fill { background: var(--red); }
+    .repair-num { text-align: right; color: var(--ink); font-weight: 800; }
+    .repair-note { padding: 24px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--paper); }
+    .repair-note h3 { color: var(--green); }
+    .repair-note p { margin: 12px 0 0; color: #eef1ff; }
+
+    .path-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .path { min-height: 188px; padding: 18px; border: 2px solid var(--ink); border-radius: var(--radius); }
+    .path:nth-child(1) { background: var(--soft-green); }
+    .path:nth-child(2) { background: var(--blue-soft); }
+    .path:nth-child(3) { background: #fff6cc; }
+    .path:nth-child(4) { background: #f2f2f2; }
+    .path-number { color: var(--green); font-size: 14px; font-weight: 800; }
+    .path h3 { margin-top: 8px; font-size: 18px; }
+    .path p { margin: 10px 0 0; color: var(--charcoal); font-size: 13px; line-height: 1.45; }
+
+    .method { display: grid; grid-template-columns: 1.2fr .8fr; gap: 28px; align-items: start; }
+    .method p { margin: 0; color: var(--gray); }
+    .method-list { margin: 0; padding: 0; list-style: none; }
+    .method-list li { padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--gray); font-size: 13px; }
+    .method-list strong { color: var(--ink); }
+    .footer { padding: 30px 0 54px; color: var(--gray); font-size: 12px; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 54px; }
+      .hero-note { max-width: 560px; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+      .split, .repair-grid, .method { grid-template-columns: 1fr; gap: 28px; }
+      .path-grid { grid-template-columns: repeat(2, 1fr); }
+      .flow { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .flow-step:not(:last-child)::after { display: none; }
+    }
+    @media (max-width: 560px) {
+      .page { width: min(100% - 24px, 1200px); }
+      .topbar { align-items: flex-start; padding: 14px 0; flex-direction: column; }
+      .topnav { justify-content: flex-start; }
+      .hero { padding: 42px 0 38px; }
+      h1 { font-size: 46px; }
+      .hero-copy { font-size: 17px; }
+      .metric-grid, .path-grid, .flow { grid-template-columns: 1fr; }
+      .section { padding: 46px 0; }
+      .section-head { display: block; }
+      .section-head p { margin-top: 14px; }
+      .timeline { gap: 8px; }
+      .phase-bar-wrap { height: 150px; }
+      .phase-value { font-size: 15px; }
+      .phase-label { font-size: 11px; line-height: 1.25; }
+      .phase-meta { font-size: 10px; }
+      .invite-table { font-size: 12px; }
+      .invite-table th, .invite-table td { padding: 10px 4px; }
+      .bar-line { grid-template-columns: 48px 1fr 36px; }
+      .repair-row { grid-template-columns: 86px 1fr 28px; gap: 8px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span>关系结构 / Yilii-m</span></div>
+      <nav class="topnav" aria-label="页面导航">
+        <a href="#phases">阶段</a>
+        <a href="#rhythm">互动</a>
+        <a href="#repair">修复</a>
+        <a href="#paths">路径</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <div class="eyebrow">WeFlow · 53,889 条私聊消息 · 2024.04—2026.08</div>
+          <h1 id="page-title">关系不是一个<br><span class="green">标签</span>，是一套<br><span class="blue">运行结构</span>。</h1>
+          <p class="hero-copy">这是一段长期、高频、双向投入的多功能关系：朋友式日常、创作/工作协作、情绪承接与现实互助交织在同一条聊天流里。2026 年的变化，首先表现为<strong>联系密度下降</strong>，而不是进入聊天后的回应消失。</p>
+          <p class="source-line">联系人：小李（WeChat ID <code>Yilii-m</code>） · 全量私聊 · 中立双边视角</p>
+        </div>
+        <div class="hero-note">
+          <div class="sticker">
+            <div class="sticker-label">中性判断</div>
+            <p>高投入的朋友与长期协作关系，带有情绪承接和现实互助功能。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="metric-grid" aria-label="全量数据摘要">
+        <div class="metric"><div class="metric-label">消息总量</div><div class="metric-value">53,889</div><div class="metric-note">6 页 API 分页，未混入群聊</div></div>
+        <div class="metric"><div class="metric-label">发送量结构</div><div class="metric-value">50 / 50</div><div class="metric-note">用户侧 27,025 · 小李侧 26,864</div></div>
+        <div class="metric"><div class="metric-label">快速回应</div><div class="metric-value">96%+</div><div class="metric-note">双方跨人消息约 1 小时内回复</div></div>
+        <div class="metric"><div class="metric-label">现实互助</div><div class="metric-value">27.87h</div><div class="metric-note">77 次通话的累计时长</div></div>
+      </section>
+
+      <section id="phases" class="section" aria-labelledby="phases-title">
+        <div class="section-head">
+          <div><div class="section-kicker">01 / 时间演化</div><h2 id="phases-title">从高密度，走向事件触发。</h2></div>
+          <p>四个阶段的变化更像连接基础设施变化：共同事项越多，聊天越密；共同事项减少后，关系仍能重新接通，但不再全天候同步。</p>
+        </div>
+        <div class="stage-tabs" role="group" aria-label="选择阶段">
+          <button type="button" class="stage-tab" aria-pressed="true" data-stage="0">2024 · 建立</button>
+          <button type="button" class="stage-tab" aria-pressed="false" data-stage="1">2025 H1 · 峰值</button>
+          <button type="button" class="stage-tab" aria-pressed="false" data-stage="2">2025 H2 · 边界</button>
+          <button type="button" class="stage-tab" aria-pressed="false" data-stage="3">2026 · 收缩</button>
+        </div>
+        <div class="stage-detail" id="stage-detail"><strong>2024：快速建立高频连接。</strong> 工作、创作、兴趣、日常与玩笑开始共享同一条聊天流。</div>
+        <div class="timeline" id="timeline" aria-label="四阶段消息量柱状图"></div>
+        <div class="chart-frame">
+          <div class="chart-title">消息量与单日消息中位数</div>
+          <div class="legend" aria-label="图例"><span class="legend-item"><i class="legend-swatch green"></i>阶段消息量</span><span class="legend-item"><i class="legend-swatch blue"></i>单日消息中位数</span></div>
+          <svg id="phase-chart" role="img" aria-label="四个阶段的消息量和单日消息中位数折线图" viewBox="0 0 900 320"></svg>
+        </div>
+      </section>
+
+      <section id="rhythm" class="section" aria-labelledby="rhythm-title">
+        <div class="section-head">
+          <div><div class="section-kicker">02 / 双边互动</div><h2 id="rhythm-title">谁打开聊天，谁把内容铺开。</h2></div>
+          <p>发送量接近对半；用户侧更常重启长空档后的聊天，小李侧更常连续展开背景、计划和日常。一旦进入同一轮，回应速度高度接近。</p>
+        </div>
+        <div class="split">
+          <div>
+            <div class="block-title"><h3>会话节奏</h3><span class="subtle">6 小时以上空档后的重启</span></div>
+            <div class="balance-row"><div class="balance-head"><span>重新打开一轮聊天</span><span>773 个 episode</span></div><div class="dual-bars"><div class="bar-line"><span>用户侧</span><div class="bar-track"><div class="bar-fill user" style="width:100%"></div></div><span class="bar-number">451</span></div><div class="bar-line"><span>小李侧</span><div class="bar-track"><div class="bar-fill peer" style="width:71.4%"></div></div><span class="bar-number">322</span></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>会话收尾</span><span>最后发言方</span></div><div class="dual-bars"><div class="bar-line"><span>用户侧</span><div class="bar-track"><div class="bar-fill user" style="width:86.3%"></div></div><span class="bar-number">358</span></div><div class="bar-line"><span>小李侧</span><div class="bar-track"><div class="bar-fill peer" style="width:100%"></div></div><span class="bar-number">415</span></div></div></div>
+            <div class="callout green">这不是固定的一方追、一方敷衍：启动权与展开权分布在两侧。</div>
+          </div>
+          <div>
+            <div class="block-title"><h3>回复效率</h3><span class="subtle">跨人消息</span></div>
+            <div class="balance-row"><div class="balance-head"><span>1 小时内回复</span><span>比例</span></div><div class="dual-bars"><div class="bar-line"><span>用户侧</span><div class="bar-track"><div class="bar-fill user" style="width:97.54%"></div></div><span class="bar-number">97.54%</span></div><div class="bar-line"><span>小李侧</span><div class="bar-track"><div class="bar-fill peer" style="width:96.08%"></div></div><span class="bar-number">96.08%</span></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>回复中位数</span><span>秒</span></div><div class="dual-bars"><div class="bar-line"><span>用户侧</span><div class="bar-track"><div class="bar-fill user" style="width:80%"></div></div><span class="bar-number">12s</span></div><div class="bar-line"><span>小李侧</span><div class="bar-track"><div class="bar-fill peer" style="width:100%"></div></div><span class="bar-number">16s</span></div></div></div>
+            <div class="callout">进入同一轮之后，双方都处于快速接收模式；变化主要发生在“是否进入”和“聊多久”。</div>
+          </div>
+        </div>
+        <div class="split">
+          <div>
+            <div class="block-title"><h3>表达功能的非对称</h3><span class="subtle">关键词线索，不是心理诊断</span></div>
+            <div class="balance-row"><div class="balance-head"><span>check-in</span><span>确认在线或状态</span></div><div class="dual-bars"><div class="bar-line"><span>用户侧</span><div class="bar-track"><div class="bar-fill user" style="width:100%"></div></div><span class="bar-number">79</span></div><div class="bar-line"><span>小李侧</span><div class="bar-track"><div class="bar-fill peer" style="width:20.3%"></div></div><span class="bar-number">16</span></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>生活分享</span><span>日常、身体、见闻</span></div><div class="dual-bars"><div class="bar-line"><span>用户侧</span><div class="bar-track"><div class="bar-fill user" style="width:56.8%"></div></div><span class="bar-number">159</span></div><div class="bar-line"><span>小李侧</span><div class="bar-track"><div class="bar-fill peer" style="width:100%"></div></div><span class="bar-number">280</span></div></div></div>
+          </div>
+          <div>
+            <div class="block-title"><h3>去工作化测试</h3><span class="subtle">独立于工作词的活跃日</span></div>
+            <div class="metric" style="background:var(--soft-green);"><div class="metric-label">无明显工作词的活跃日</div><div class="metric-value">266</div><div class="metric-note">其中单日直接文本可达 323 条，说明工作是重要连接器，但不是唯一内容。</div></div>
+            <div class="source-line">代表日期：2025-01-23（323 条）、2025-11-07（154 条）、2026-02-05（123 条）。</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="invite-title">
+        <div class="section-head">
+          <div><div class="section-kicker">03 / 回应邀请</div><h2 id="invite-title">高回应，不总是同频道。</h2></div>
+          <p>双方通常会回，但回应方式未必正好匹配发起者的初始需要：想被听见时可能收到建议，想要判断时可能收到玩笑或更多背景。</p>
+        </div>
+        <div class="table-responsive" style="overflow-x:auto;">
+          <table class="invite-table">
+            <thead><tr><th>邀请类型</th><th>用户侧发出</th><th>小李侧回复率</th><th>小李侧发出</th><th>用户侧回复率</th></tr></thead>
+            <tbody>
+              <tr><td><strong>check-in</strong></td><td>79</td><td class="rate peer">92.41%</td><td>16</td><td class="rate user">81.25%</td></tr>
+              <tr><td><strong>脆弱 / 负面</strong></td><td>141</td><td class="rate peer">94.33%</td><td>211</td><td class="rate user">90.52%</td></tr>
+              <tr><td><strong>生活分享</strong></td><td>159</td><td class="rate peer">93.71%</td><td>280</td><td class="rate user">89.64%</td></tr>
+              <tr><td><strong>玩笑</strong></td><td>770</td><td class="rate peer">91.43%</td><td>1,508</td><td class="rate user">88.06%</td></tr>
+              <tr><td><strong>征求意见</strong></td><td>96</td><td class="rate peer">98.96%</td><td>166</td><td class="rate user">93.37%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">回应率高，频道匹配度低到中等：问题更像“怎么回应”，而不是“完全不回应”。</div>
+      </section>
+
+      <section class="section" aria-labelledby="cycle-title">
+        <div class="section-head">
+          <div><div class="section-kicker">04 / 互动循环</div><h2 id="cycle-title">顺畅时，关系像协作系统。</h2></div>
+          <p>外部事项带来共同语境；共同语境带来快速接入；摩擦则多发生在情绪频道与解决频道切换过快的时刻。</p>
+        </div>
+        <div class="flow" aria-label="正向互动流程">
+          <div class="flow-step"><div class="flow-num">1</div><h3>事件出现</h3><p>项目、兴趣事件、出行或现实安排成为同步理由。</p></div>
+          <div class="flow-step"><div class="flow-num">2</div><h3>快速接入</h3><p>一方发起，另一方迅速回应，共享上下文立即生效。</p></div>
+          <div class="flow-step"><div class="flow-num">3</div><h3>共同推进</h3><p>双方补背景、给意见、推进具体动作或处理临时问题。</p></div>
+          <div class="flow-step"><div class="flow-num">4</div><h3>功能恢复</h3><p>事情暂时完成后，玩笑与闲聊让对话回到熟悉状态。</p></div>
+        </div>
+      </section>
+
+      <section id="repair" class="section" aria-labelledby="repair-title">
+        <div class="section-head">
+          <div><div class="section-kicker">05 / 冲突修复</div><h2 id="repair-title">功能恢复强于显性收尾。</h2></div>
+          <p>10 个冲突候选窗口多数是项目摩擦、催回复、调侃过界或即时误会，不等于 10 次严重冲突。自动规则更容易识别“继续做事”和“开玩笑”，不容易识别完整收尾。</p>
+        </div>
+        <div class="repair-grid">
+          <div class="repair-visual" aria-label="修复动作统计">
+            <div class="repair-row"><span>候选窗口</span><div class="repair-track"><div class="repair-fill" style="width:100%"></div></div><span class="repair-num">10</span></div>
+            <div class="repair-row"><span>出现玩笑</span><div class="repair-track"><div class="repair-fill" style="width:80%"></div></div><span class="repair-num">8</span></div>
+            <div class="repair-row"><span>回到工作</span><div class="repair-track"><div class="repair-fill" style="width:40%"></div></div><span class="repair-num">4</span></div>
+            <div class="repair-row"><span>验证/承认</span><div class="repair-track"><div class="repair-fill" style="width:40%"></div></div><span class="repair-num">4</span></div>
+            <div class="repair-row"><span>显性收尾</span><div class="repair-track"><div class="repair-fill" style="width:1%"></div></div><span class="repair-num">0*</span></div>
+          </div>
+          <div class="repair-note"><h3>修复资产</h3><p>继续处理事情、切回日常、使用共享玩笑，能让互动快速恢复。</p><h3 style="margin-top:22px;">结构风险</h3><p>如果只恢复功能，不补充“发生了什么—需要什么—下次改什么”，问题会被延期到下一次共同事项。</p></div>
+        </div>
+        <p class="subtle" style="margin-top:18px;">*“显性收尾”为自动规则下的结果，不代表其他句子或线下没有完成修复。</p>
+      </section>
+
+      <section class="section" aria-labelledby="assets-title">
+        <div class="section-head">
+          <div><div class="section-kicker">06 / 关系资产</div><h2 id="assets-title">共享语境，是最强的重新接通能力。</h2></div>
+          <p>工作流程、兴趣、物品、城市、出行和既往事件反复交叉，降低了重新建立话题的成本；但共享语境也会让一句短话承载过多未说出的背景。</p>
+        </div>
+        <div class="split">
+          <div>
+            <div class="block-title"><h3>五个可观察资产</h3><span class="subtle">双边数据支持</span></div>
+            <div class="balance-row"><div class="balance-head"><span>双边投入</span><span>消息量近似对半</span></div><div class="bar-track"><div class="bar-fill user" style="width:50.15%"></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>快速响应</span><span>双方 1 小时内均超过 96%</span></div><div class="bar-track"><div class="bar-fill peer" style="width:96.81%"></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>现实协作</span><span>77 次通话 · 27.87 小时</span></div><div class="bar-track"><div class="bar-fill user" style="width:77%"></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>独立于工作</span><span>266 个活跃日</span></div><div class="bar-track"><div class="bar-fill peer" style="width:66.5%"></div></div></div>
+            <div class="balance-row"><div class="balance-head"><span>重新接通</span><span>最长空档后仍能自然恢复</span></div><div class="bar-track"><div class="bar-fill user" style="width:84%"></div></div></div>
+          </div>
+          <div class="callout green" style="margin-top:0;">资产不是义务。高回应、共享语境和现实互助说明关系有承载能力，但不能自动推出双方必须持续在线或承担同等形式的帮助。</div>
+        </div>
+      </section>
+
+      <section id="paths" class="section" aria-labelledby="paths-title">
+        <div class="section-head">
+          <div><div class="section-kicker">07 / 关系调整</div><h2 id="paths-title">四种结构路径，各有代价。</h2></div>
+          <p>这里不预设双方应该选择哪一种，只展示联系密度、工作混线和共享语境之间的取舍。</p>
+        </div>
+        <div class="path-grid">
+          <article class="path"><div class="path-number">PATH 01</div><h3>维持高密度混合</h3><p>重新接入成本最低，熟悉感最强；工作摩擦和容量透支也最容易重演。</p></article>
+          <article class="path"><div class="path-number">PATH 02</div><h3>低耦合协作</h3><p>保留互补资源，把负责人、同步点和返工边界说清楚，减少任务侵入日常。</p></article>
+          <article class="path"><div class="path-number">PATH 03</div><h3>保留非工作交流</h3><p>朋友频道更清楚，交付压力下降；工作互补消失后，日常频率可能继续变低。</p></article>
+          <article class="path"><div class="path-number">PATH 04</div><h3>阶段性低接触</h3><p>快速降低刺激和负荷；共享语境会变薄，之后重新接通需要更多上下文。</p></article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="method-title">
+        <div class="section-head"><div><div class="section-kicker">08 / 证据边界</div><h2 id="method-title">能看见结构，不能替双方发言。</h2></div><p>这页只呈现 WeFlow 私聊里可复核的互动数据与谨慎推断。</p></div>
+        <div class="method">
+          <p>图片、语音和视频未做语义识别；工作、生活、脆弱、关心和回应频道来自保守规则，存在误报和漏报。消息量、回复率和重新接通能力能证明互动结构，不能单独证明双方未说出口的感受、承诺或关系定义。</p>
+          <ul class="method-list">
+            <li><strong>数据：</strong>WeFlow API，6 页私聊全量</li>
+            <li><strong>时间：</strong>2024-04-15 17:31 — 2026-08-18 06:52</li>
+            <li><strong>联系人：</strong>Yilii-m / 小李</li>
+            <li><strong>更新：</strong>2026-08-18</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">关系结构可视化 · 参考 Refero 的 Duolingo 风格语言制作 · 数据解释保持中立双边视角</footer>
+  </div>
+
+  <script>
+    (function () {
+      const root = document;
+      const phases = [
+        { name: "2024", label: "建立", messages: 17937, active: 234, median: 42, detail: "2024：快速建立高频连接。工作、创作、兴趣、日常与玩笑开始共享同一条聊天流。" },
+        { name: "2025 H1", label: "峰值", messages: 17950, active: 163, median: 81, detail: "2025 上半年：观察期内密度最高，双方共同处理的事情和连续对话最多。" },
+        { name: "2025 H2", label: "边界", messages: 12991, active: 149, median: 48, detail: "2025 下半年：仍然高频，但容量、分工、回应和边界开始更明确地进入对话。" },
+        { name: "2026", label: "收缩", messages: 5009, active: 118, median: 27, detail: "2026：联系总体收缩，最长空档约 67 天；重新接通后仍保留共享语境。" }
+      ];
+
+      const timeline = root.getElementById("timeline");
+      const maxMessages = Math.max.apply(null, phases.map(p => p.messages));
+      phases.forEach((phase, index) => {
+        const item = root.createElement("div");
+        item.className = "phase";
+        item.innerHTML = `<div class="phase-bar-wrap"><div class="phase-bar" style="height:${Math.max(14, phase.messages / maxMessages * 100)}%" data-tooltip="${phase.name}：${phase.messages.toLocaleString()} 条消息"></div></div><div class="phase-value">${phase.messages.toLocaleString()}</div><div class="phase-label">${phase.name} · ${phase.label}</div><div class="phase-meta">${phase.active} 个活跃日 · 中位数 ${phase.median}</div>`;
+        timeline.appendChild(item);
+      });
+
+      const detail = root.getElementById("stage-detail");
+      root.querySelectorAll(".stage-tab").forEach(button => {
+        button.addEventListener("click", () => {
+          const index = Number(button.dataset.stage);
+          root.querySelectorAll(".stage-tab").forEach(tab => tab.setAttribute("aria-pressed", String(tab === button)));
+          detail.innerHTML = `<strong>${phases[index].detail.split("。")[0]}。</strong>${phases[index].detail.split("。").slice(1).join("。")}`;
+          root.querySelectorAll(".phase-bar").forEach((bar, barIndex) => bar.style.opacity = barIndex === index ? "1" : ".48");
+        });
+      });
+
+      const svg = root.getElementById("phase-chart");
+      const width = 900, height = 320, left = 54, right = 28, top = 28, bottom = 54;
+      const innerW = width - left - right, innerH = height - top - bottom;
+      const x = index => left + index * innerW / (phases.length - 1);
+      const maxMsg = 20000, maxMedian = 90;
+      const yMsg = value => top + innerH - value / maxMsg * innerH;
+      const yMedian = value => top + innerH - value / maxMedian * innerH;
+      let chart = `<title>四个阶段的消息量和单日消息中位数</title><desc>2025 上半年消息密度最高，2026 总体收缩。</desc>`;
+      [0, 5000, 10000, 15000, 20000].forEach(value => {
+        const y = yMsg(value);
+        chart += `<line class="chart-gridline" x1="${left}" y1="${y}" x2="${width - right}" y2="${y}"/><text class="chart-label" x="${left - 10}" y="${y + 4}" text-anchor="end">${value === 0 ? "0" : (value / 1000) + "k"}</text>`;
+      });
+      chart += `<line class="chart-axis" x1="${left}" y1="${top + innerH}" x2="${width - right}" y2="${top + innerH}"/>`;
+      chart += `<line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${top + innerH}"/>`;
+      const messagePoints = phases.map((p, i) => `${x(i)},${yMsg(p.messages)}`).join(" ");
+      const medianPoints = phases.map((p, i) => `${x(i)},${yMedian(p.median)}`).join(" ");
+      chart += `<polyline class="chart-line" points="${messagePoints}"/><polyline class="chart-line secondary" points="${medianPoints}"/>`;
+      phases.forEach((phase, i) => {
+        const px = x(i), py = yMsg(phase.messages), sy = yMedian(phase.median);
+        chart += `<circle class="chart-dot" cx="${px}" cy="${py}" r="7" data-tooltip="${phase.name}：${phase.messages.toLocaleString()} 条消息"/><circle class="chart-dot secondary" cx="${px}" cy="${sy}" r="6" data-tooltip="${phase.name}：单日中位数 ${phase.median} 条"/>`;
+        chart += `<text class="chart-value" x="${px}" y="${py - 14}" text-anchor="middle">${(phase.messages / 1000).toFixed(1)}k</text><text class="chart-label" x="${px}" y="${height - 25}" text-anchor="middle">${phase.name}</text>`;
+      });
+      chart += `<text class="chart-label" x="${left}" y="${height - 5}">阶段</text><text class="chart-label" x="${left}" y="${top - 10}">消息量</text>`;
+      svg.innerHTML = chart;
+    }());
+  </script>
+</body>
+</html>
